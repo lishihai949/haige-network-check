@@ -1,8 +1,10 @@
-name: Bootstrap source and publish APK
+name: Bootstrap Android source and APK
 
 on:
   push:
     branches: [main]
+    paths:
+      - '.github/workflows/bootstrap.yml'
   workflow_dispatch:
 
 permissions:
@@ -35,8 +37,7 @@ jobs:
         if: steps.inputs.outputs.needed == 'true'
         run: cd release && sha256sum -c SHA256SUMS.txt
 
-      - name: Commit complete project and public artifacts
-        id: commit
+      - name: Commit complete Android project and signed APK
         if: steps.inputs.outputs.needed == 'true'
         run: |
           git config user.name "github-actions[bot]"
@@ -45,15 +46,3 @@ jobs:
           git add -f release/haige-network-check-v1.0.0.apk release/SHA256SUMS.txt
           git commit -m "Publish Haige Network Check v1.0.0"
           git push origin main
-
-      - name: Create or update GitHub Release
-        if: steps.inputs.outputs.needed == 'false' || steps.commit.outcome == 'success'
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          TARGET=$(git rev-parse HEAD)
-          if gh release view v1.0.0 --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
-            gh release upload v1.0.0 release/haige-network-check-v1.0.0.apk release/SHA256SUMS.txt --clobber --repo "$GITHUB_REPOSITORY"
-          else
-            gh release create v1.0.0 release/haige-network-check-v1.0.0.apk release/SHA256SUMS.txt --repo "$GITHUB_REPOSITORY" --target "$TARGET" --title "海哥网络检测 v1.0.0" --notes-file docs/RELEASE-NOTES.md
-          fi
